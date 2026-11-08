@@ -768,6 +768,80 @@ input:not([type="radio"]):not([type="checkbox"]):focus {
   margin-top: 1rem;
 }
 
+.distribution-workspace {
+  grid-column: 1 / -1;
+}
+
+.distribution-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.distribution-item {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #f5f3ed;
+  border-radius: 0.55rem;
+}
+
+.distribution-item strong,
+.distribution-item span {
+  display: block;
+}
+
+.distribution-item strong {
+  color: #275140;
+  font-size: 0.9rem;
+  text-transform: capitalize;
+}
+
+.distribution-item span,
+.distribution-item p {
+  margin: 0.3rem 0 0;
+  color: #64766d;
+  font-size: 0.8rem;
+}
+
+.distribution-actions,
+.receipt-form,
+.distribution-evidence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.receipt-form input {
+  min-height: 2.5rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.distribution-actions .primary-button,
+.distribution-actions .outline-button {
+  min-height: 2.5rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.distribution-evidence {
+  padding-top: 0.65rem;
+  border-top: 1px solid #dce6df;
+}
+
+.evidence-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #64766d;
+  font-size: 0.75rem;
+}
+
+.evidence-item a {
+  color: #27664f;
+  font-weight: 700;
+}
+
 .donation-list {
   display: grid;
   gap: 0.65rem;
