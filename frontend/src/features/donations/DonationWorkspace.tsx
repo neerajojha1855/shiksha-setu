@@ -1,6 +1,10 @@
 import { FormEvent, useEffect, useState } from "react";
 
 import { ApiError, apiRequest } from "../../lib/api-client";
+import {
+  classifyDonationWithAi,
+  type DonationClassificationResponse,
+} from "../../services/middleware-api";
 import type { AuthState } from "../auth/auth-service";
 
 type DonorProfile = {
@@ -48,6 +52,8 @@ export function DonationWorkspace({ auth }: { auth: AuthState }) {
   const [donations, setDonations] = useState<Donation[]>([]);
   const [images, setImages] = useState<Record<string, DonationImage[]>>({});
   const [form, setForm] = useState(emptyDonation);
+  const [aiSuggestion, setAiSuggestion] = useState<DonationClassificationResponse | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +103,37 @@ export function DonationWorkspace({ auth }: { auth: AuthState }) {
     }
   }
 
+  async function suggestWithAi(): Promise<void> {
+    if (form.title.trim().length < 2) {
+      setError("Enter a listing title before requesting an AI suggestion.");
+      return;
+    }
+    setAiBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const suggestion = await classifyDonationWithAi(
+        { title: form.title, description: form.description || null },
+        auth.accessToken,
+      );
+      setAiSuggestion(suggestion);
+      setForm((current) => ({
+        ...current,
+        category: suggestion.category,
+        condition: suggestion.condition,
+      }));
+      setNotice("AI suggested category and condition. Please review before publishing.");
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError.message
+          : "Groq AI is unavailable. Please enter category and condition manually.",
+      );
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   async function createDonation(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setError(null);
@@ -106,6 +143,7 @@ export function DonationWorkspace({ auth }: { auth: AuthState }) {
         body: JSON.stringify({ ...form, quantity_available: Number(form.quantity_available) }),
       }, auth.accessToken);
       setForm(emptyDonation);
+      setAiSuggestion(null);
       setNotice("Donation listing created.");
       await load();
     } catch (requestError) {
@@ -170,6 +208,19 @@ export function DonationWorkspace({ auth }: { auth: AuthState }) {
           <form className="onboarding-form" onSubmit={createDonation}>
             <input required placeholder="Listing title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             <textarea required placeholder="Describe the materials and intended use" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <div className="ai-actions-row">
+              <button className="outline-button" type="button" disabled={aiBusy} onClick={() => void suggestWithAi()}>
+                {aiBusy ? "Classifying…" : "Suggest category & condition (AI)"}
+              </button>
+            </div>
+            {aiSuggestion && (
+              <div className="ai-result-box" role="status">
+                <strong>
+                  Advisory suggestion ({Math.round(aiSuggestion.confidence * 100)}% confidence · {aiSuggestion.provider})
+                </strong>
+                <p>{aiSuggestion.rationale}</p>
+              </div>
+            )}
             <div className="form-row">
               <input required placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
               <input required min="1" type="number" placeholder="Quantity" value={form.quantity_available} onChange={(e) => setForm({ ...form, quantity_available: e.target.value })} />

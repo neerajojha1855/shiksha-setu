@@ -1,7 +1,8 @@
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,10 +12,15 @@ from app.matching import evaluate_match
 from app.models.donation import Donation, DonationStatus
 from app.models.match import DonationMatch, MatchStatus
 from app.models.need import Need, NeedStatus
-from app.routers.reservations import _reserve_match
+from app.routers.reservations import _reserve_match, release_expired_reservations
 from app.models.school import AuditEvent, School, VerificationStatus
 from app.models.user import User, UserRole
 from app.schemas.matches import MatchResponse, MatchWithDetails
+from app.services.idempotency import (
+    compute_request_hash,
+    lookup_idempotent_response,
+    save_idempotent_response,
+)
 
 router = APIRouter(prefix="/matches", tags=["matches"])
 
@@ -92,6 +98,7 @@ def generate_matches(
     if need.status is not NeedStatus.published or school is None or school.verification_status is not VerificationStatus.approved:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only published needs from approved schools can be matched")
 
+    release_expired_reservations(db, actor_id=current_user.id)
     donations = db.scalars(select(Donation).where(Donation.status == DonationStatus.active)).all()
     results: list[DonationMatch] = []
     for donation in donations:
@@ -184,16 +191,42 @@ def list_donor_matches(
 @router.post("/{match_id}/accept", response_model=MatchResponse)
 def accept_match(
     match_id: uuid.UUID,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.donor, UserRole.school)),
-) -> MatchResponse:
+) -> MatchResponse | JSONResponse:
+    req_hash = compute_request_hash({"match_id": str(match_id), "action": "accept"})
+    replay = lookup_idempotent_response(
+        db,
+        actor_id=current_user.id,
+        idempotency_key=idempotency_key,
+        method=request.method,
+        path=request.url.path,
+        request_hash=req_hash,
+    )
+    if replay is not None:
+        return replay
+
     match = _authorized_match(db, match_id, current_user)
     if match.status is not MatchStatus.proposed:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only proposed matches can be accepted")
     _reserve_match(db, match.id, current_user.id)
-    db.commit()
+    db.flush()
     db.refresh(match)
-    return _match_response(match)
+    response_model = _match_response(match)
+    save_idempotent_response(
+        db,
+        actor_id=current_user.id,
+        idempotency_key=idempotency_key,
+        method=request.method,
+        path=request.url.path,
+        request_hash=req_hash,
+        status_code=status.HTTP_200_OK,
+        response_model=response_model,
+    )
+    db.commit()
+    return response_model
 
 
 @router.post("/{match_id}/reject", response_model=MatchResponse)

@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { ApiError, apiRequest } from "../../lib/api-client";
+import {
+  explainMatchWithAi,
+  type MatchExplanationResponse,
+} from "../../services/middleware-api";
 import type { AuthState } from "../auth/auth-service";
 
 type Match = {
@@ -24,6 +28,8 @@ type Props = { auth: AuthState; role: "donor" | "school" };
 
 export function MatchReviewWorkspace({ auth, role }: Props) {
   const [matches, setMatches] = useState<Match[]>([]);
+  const [aiExplanations, setAiExplanations] = useState<Record<string, MatchExplanationResponse>>({});
+  const [aiBusyId, setAiBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,13 +64,38 @@ export function MatchReviewWorkspace({ auth, role }: Props) {
     setError(null);
     setNotice(null);
     try {
-      await apiRequest<Match>(`/api/matches/${matchId}/${action}`, { method: "POST" }, auth.accessToken);
+      const headers: Record<string, string> = {};
+      if (action === "accept" && typeof crypto !== "undefined" && "randomUUID" in crypto) {
+        headers["Idempotency-Key"] = `match-accept-${matchId}-${crypto.randomUUID()}`;
+      }
+      await apiRequest<Match>(
+        `/api/matches/${matchId}/${action}`,
+        { method: "POST", headers },
+        auth.accessToken,
+      );
       setNotice(action === "accept" ? "Match accepted and inventory reserved." : "Match declined.");
       await load();
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : "Unable to update this match.");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function explainMatch(matchId: string): Promise<void> {
+    setAiBusyId(matchId);
+    setError(null);
+    try {
+      const result = await explainMatchWithAi(matchId, auth.accessToken);
+      setAiExplanations((current) => ({ ...current, [matchId]: result }));
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError.message
+          : "Groq AI explanation is unavailable.",
+      );
+    } finally {
+      setAiBusyId(null);
     }
   }
 
@@ -95,28 +126,49 @@ export function MatchReviewWorkspace({ auth, role }: Props) {
                   : `${match.donation_city}, ${match.donation_region} · ${match.quantity_remaining} available`}
               </span>
               <p>{match.explanation}</p>
+              {aiExplanations[match.id] && (
+                <div className="ai-result-box" role="status">
+                  <strong>Groq AI Explanation ({aiExplanations[match.id].provider})</strong>
+                  <p>{aiExplanations[match.id].explanation}</p>
+                  <ul>
+                    {aiExplanations[match.id].highlights.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <span className={`match-status match-status-${match.status}`}>{match.status}</span>
             </div>
-            {match.status === "proposed" && (
-              <div className="match-actions">
-                <button
-                  className="primary-button"
-                  type="button"
-                  disabled={busyId === match.id}
-                  onClick={() => void review(match.id, "accept")}
-                >
-                  {busyId === match.id ? "Saving…" : "Accept"}
-                </button>
-                <button
-                  className="outline-button"
-                  type="button"
-                  disabled={busyId === match.id}
-                  onClick={() => void review(match.id, "reject")}
-                >
-                  Decline
-                </button>
-              </div>
-            )}
+            <div className="match-actions">
+              <button
+                className="outline-button"
+                type="button"
+                disabled={aiBusyId === match.id}
+                onClick={() => void explainMatch(match.id)}
+              >
+                {aiBusyId === match.id ? "Explaining…" : "Explain with AI"}
+              </button>
+              {match.status === "proposed" && (
+                <>
+                  <button
+                    className="primary-button"
+                    type="button"
+                    disabled={busyId === match.id}
+                    onClick={() => void review(match.id, "accept")}
+                  >
+                    {busyId === match.id ? "Saving…" : "Accept"}
+                  </button>
+                  <button
+                    className="outline-button"
+                    type="button"
+                    disabled={busyId === match.id}
+                    onClick={() => void review(match.id, "reject")}
+                  >
+                    Decline
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>
