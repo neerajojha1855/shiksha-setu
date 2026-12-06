@@ -10,11 +10,13 @@ from app.models.distribution import (
     DistributionTransition,
     EvidenceReviewStatus,
 )
+from app.models.idempotency import IdempotencyRecord
 from app.models.user import AuthSession, User, UserRole
 
 __all__ = [
     "AuditEvent",
     "AuthSession",
+    "IdempotencyRecord",
     "Need",
     "NeedStatus",
     "Donation",

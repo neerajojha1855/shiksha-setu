@@ -11,7 +11,7 @@ from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.core.config import get_settings
 from app.db import get_db
 from app.models.user import AuthSession, User, UserRole
 

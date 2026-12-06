@@ -4,10 +4,12 @@ import logo from "../../assets/image/logo.png";
 import { ProtectedRoute } from "../../components/layout/ProtectedRoute";
 import { RoleGate } from "../../components/layout/RoleGate";
 import { SchoolOnboarding } from "../schools/SchoolOnboarding";
+import { AdminMiddlewarePanel } from "../schools/AdminMiddlewarePanel";
 import { AdminVerificationQueue } from "../schools/AdminVerificationQueue";
 import { DonationWorkspace } from "../donations/DonationWorkspace";
 import { MatchReviewWorkspace } from "../matches/MatchReviewWorkspace";
 import { DistributionWorkspace } from "../distributions/DistributionWorkspace";
+import { SchoolNeedsWorkspace } from "../needs/SchoolNeedsWorkspace";
 import type {
   AuthResponse,
   AuthState,
@@ -393,9 +395,13 @@ function Dashboard({ auth, onLogout }: { auth: AuthState; onLogout: () => Promis
           </span>
           <span>Shiksha Setu</span>
         </div>
-        <button className="outline-button" type="button" onClick={onLogout}>
-          Sign out
-        </button>
+        <nav className="header-nav" aria-label="Workspace navigation">
+          <a className="outline-button" href="/needs">Needs</a>
+          <a className="outline-button" href="/impact">Impact ledger</a>
+          <button className="outline-button" type="button" onClick={onLogout}>
+            Sign out
+          </button>
+        </nav>
       </header>
       <section className="dashboard-content">
         <p className="eyebrow">Your bridge starts here</p>
@@ -434,9 +440,11 @@ function Dashboard({ auth, onLogout }: { auth: AuthState; onLogout: () => Promis
           </RoleGate>
           <RoleGate role={auth.user.role} allowedRoles={["school"]}>
             <SchoolOnboarding auth={auth} />
+            <SchoolNeedsWorkspace auth={auth} />
             <MatchReviewWorkspace auth={auth} role="school" />
           </RoleGate>
           <RoleGate role={auth.user.role} allowedRoles={["administrator"]}>
+            <AdminMiddlewarePanel auth={auth} />
             <AdminVerificationQueue auth={auth} />
             <DistributionWorkspace auth={auth} role="administrator" />
           </RoleGate>

@@ -65,7 +65,10 @@ export function NeedsDiscoveryPage() {
           <h1>Help move a need closer to fulfilled.</h1>
           <p>Explore transparent, school-level requests without exposing student information.</p>
         </div>
-        <a className="outline-button" href="/">Sign in</a>
+        <nav className="header-nav" aria-label="Primary navigation">
+          <a className="outline-button" href="/impact">Impact ledger</a>
+          <a className="outline-button" href="/">Sign in</a>
+        </nav>
       </header>
       <section className="discovery-content" aria-label="Public needs discovery">
         <form

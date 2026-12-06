@@ -9,18 +9,21 @@ class Settings(BaseSettings):
     app_name: str = "Shiksha Setu API"
     api_prefix: str = "/api"
     frontend_origin: str = "http://localhost:5173"
+
     database_url: str = ""
-    direct_database_url: str = Field(
-        default="",
-        validation_alias=AliasChoices("DIRECT_DATABASE_URL", "DATABASE_URL_UNPOOLED"),
-    )
+    direct_database_url: str = Field(default="", validation_alias=AliasChoices("DIRECT_DATABASE_URL", "DATABASE_URL_UNPOOLED"))
+
     jwt_secret_key: str = "development-only-change-this-secret"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30
-    llm_provider: str = "ollama"
-    ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_model: str = "qwen3:8b"
-    ollama_api_key: str = ""
+
+    llm_provider: str = "groq"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = Field(default="openai/gpt-oss-120b", validation_alias=AliasChoices("GROQ_MODEL", "GROQ_MODEL_NAME"))
+    groq_api_key: str = ""
+    ai_rate_limit_per_minute: int = 20
+    reservation_ttl_hours: int = 72
+
     cloudinary_cloud_name: str = ""
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""

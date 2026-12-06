@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_roles
 from app.cloudinary_client import delete_image, upload_image
-from app.config import get_settings
+from app.core.config import get_settings
 from app.db import get_db
 from app.models.donation import Donation, DonationImage, DonationStatus, DonorProfile
 from app.models.school import AuditEvent

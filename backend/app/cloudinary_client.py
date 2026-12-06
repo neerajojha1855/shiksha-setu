@@ -5,7 +5,7 @@ import cloudinary.exceptions
 import cloudinary.uploader
 from fastapi import HTTPException, status
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 
 @lru_cache
