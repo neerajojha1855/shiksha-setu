@@ -2,11 +2,11 @@
 
 Shiksha Setu connects under-resourced schools with donors, volunteers, and verified education-support programs.
 
-This repository currently contains the Week 1 foundation, D6 authentication, D7 authorization, and D8 school onboarding:
+This repository contains the backend and frontend for the Shiksha Setu resource-exchange platform (implemented through Day 18 + middleware hardening, migrations `0001`–`0011`):
 
-- `frontend/`: React, Vite, and TypeScript client
-- `backend/`: FastAPI service with SQLAlchemy, Alembic, and Neon PostgreSQL configuration
-- `SHIKSHA_SETU_IMPLEMENTATION_PLAN.md`: product scope and 30-day delivery plan
+- `frontend/`: React, Vite, and TypeScript client (`/`, `/needs`, `/impact`)
+- `backend/`: FastAPI service with SQLAlchemy, Alembic, Neon PostgreSQL, Cloudinary, and Groq AI (`openai/gpt-oss-120b`)
+- `SHIKSHA_SETU_IMPLEMENTATION_PLAN.md`: master architecture and phase-wise implementation plan
 
 ## Prerequisites
 
@@ -88,8 +88,9 @@ Authentication endpoints:
 - `GET /api/matches/mine` — list proposed or accepted matches for the signed-in donor
 - `POST /api/matches/{match_id}/accept` — accept an accessible proposed match
 - `POST /api/matches/{match_id}/reject` — reject an accessible proposed match
-- `POST /api/reservations/matches/{match_id}` — reserve the remaining compatible donation quantity transactionally
+- `POST /api/reservations/matches/{match_id}` — reserve the remaining compatible donation quantity transactionally (supports `Idempotency-Key`)
 - `GET /api/reservations/mine` — list reservations for the signed-in donor or school
+- `POST /api/reservations/sweep-expired` — reclaim expired unshipped reservations (administrator only)
 - `GET /api/distributions/mine` — list distributions visible to the signed-in participant
 - `GET /api/distributions/{distribution_id}/history` — list immutable distribution transitions
 - `POST /api/distributions/{distribution_id}/dispatch` — move a reserved distribution into transit
@@ -100,6 +101,12 @@ Authentication endpoints:
 - `POST /api/distributions/{distribution_id}/evidence` — upload restricted receipt evidence
 - `GET /api/distributions/{distribution_id}/evidence` — list evidence for authorized participants
 - `POST /api/distributions/{distribution_id}/evidence/{evidence_id}/review` — administrator approves or rejects evidence
+- `GET /api/ai/health` — report Groq AI availability without exposing credentials
+- `POST /api/ai/classify-donation` — advisory donation category and condition suggestion
+- `POST /api/ai/summarize-need` — advisory school need summary for donors
+- `POST /api/ai/explain-match` — database-grounded match explanation
+- `POST /api/ai/summarize-impact` — advisory narrative grounded in verified impact metrics
+- `GET /api/impact/summary` — verified-only impact ledger metrics (listed, reserved, in-transit, received, verified, reclaimed)
 
 Use a long random `JWT_SECRET_KEY` in non-development environments. Access tokens are short-lived JWTs; refresh tokens are opaque, rotated, revocable values whose hashes are stored in PostgreSQL. Administrator accounts must be provisioned by an administrator rather than through public registration.
 
