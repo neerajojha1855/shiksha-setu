@@ -1,3 +1,7 @@
+import re
+
+from fastapi import HTTPException, status
+
 from app.ai import GroqLLMProvider, get_llm_provider, scrub_pii
 from app.schemas.agents import (
     ConciergeRequest,
@@ -8,6 +12,22 @@ from app.schemas.agents import (
     NeedExtractionResponse,
 )
 
+_PROMPT_INJECTION_RE = re.compile(
+    r"(?:ignore\s+(?:all\s+)?previous\s+instructions|"
+    r"bypass\s+(?:school\s+)?verification|"
+    r"reveal\s+(?:the\s+)?(?:api\s+key|system\s+prompt|secret)|"
+    r"allocate\s+inventory\s+directly)",
+    re.IGNORECASE,
+)
+
+
+def _check_prompt_injection(text: str) -> None:
+    if _PROMPT_INJECTION_RE.search(text):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Input rejected by AI safety policy.",
+        )
+
 
 class SetuCoordinator:
     """Centralized advisory coordinator for Shiksha AI modules."""
@@ -16,6 +36,7 @@ class SetuCoordinator:
         self.provider = provider
 
     def extract_needs(self, payload: NeedExtractionRequest) -> NeedExtractionResponse:
+        _check_prompt_injection(payload.prompt)
         system_prompt = (
             "You are Shiksha AI (School Needs Intelligence). Convert English, Hindi, or Hinglish "
             "school resource requests into structured JSON. NEVER invent unspecified quantities, "
@@ -35,6 +56,7 @@ class SetuCoordinator:
         return NeedExtractionResponse.model_validate(data)
 
     def extract_donation(self, payload: DonationExtractionRequest) -> DonationExtractionResponse:
+        _check_prompt_injection(payload.prompt)
         system_prompt = (
             "You are Shiksha AI (Donation Intelligence). Extract offered educational items from "
             "English, Hindi, or Hinglish text. NEVER invent quantities or conditions. Return strict JSON "
@@ -53,6 +75,7 @@ class SetuCoordinator:
         return DonationExtractionResponse.model_validate(data)
 
     def handle_concierge(self, payload: ConciergeRequest) -> ConciergeResponse:
+        _check_prompt_injection(payload.message)
         system_prompt = (
             "You are Setu Coordinator for Shiksha Setu. Help schools, donors, and volunteers "
             "navigate resource needs, donations, and Setu Shakti girls' education support. "

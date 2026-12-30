@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import logo from "./assets/image/logo.png";
+import { AskSetuPage } from "./features/ai/AskSetuPage";
 import { apiRequest } from "./lib/api-client";
 
 type HealthStatus = {
@@ -9,6 +10,10 @@ type HealthStatus = {
 };
 
 export function App() {
+  if (window.location.pathname.startsWith("/ask-setu")) {
+    return <AskSetuPage />;
+  }
+
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,13 +32,18 @@ export function App() {
           </span>
           <span>Shiksha Setu</span>
         </div>
+        <nav className="header-nav" aria-label="Primary navigation">
+          <a className="outline-button" href="/ask-setu">
+            Ask Setu AI
+          </a>
+        </nav>
       </header>
       <section className="dashboard-content">
         <p className="eyebrow">Bridging Resources · Empowering Girls</p>
         <h1>Every resource can become a new opportunity.</h1>
         <p className="dashboard-intro">
-          Phase 0 &amp; Phase 1 foundation is active. Verified school needs, donor
-          matching, and impact tracking are ready to build on.
+          Phase 0–2 foundation is active. Verified school needs, 7-factor matching, and
+          Shiksha AI concierge are ready.
         </p>
         <div className="dashboard-grid">
           <article className="dashboard-card accent-card">
