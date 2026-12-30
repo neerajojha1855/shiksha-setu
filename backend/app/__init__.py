@@ -1,1 +1,0 @@
-"""Shiksha Setu backend application."""
