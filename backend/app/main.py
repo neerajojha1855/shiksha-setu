@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.db import engine
+from app.routers.ai import router as ai_router
 
 settings = get_settings()
 
@@ -39,6 +40,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(ai_router, prefix=settings.api_prefix)
 
 
 @app.get("/health")
